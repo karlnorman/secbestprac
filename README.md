@@ -1,4 +1,4 @@
-# 🔐 My-AuthAuth
+# 🔐 Security Best Practices (secbestprac)
 
 A secure authentication and user profile management system built with **Next.js**, **MongoDB**, **Express**, and **TypeScript**, featuring local login, Google OAuth, encrypted user data, and strict validation rules.
 
@@ -9,7 +9,7 @@ A secure authentication and user profile management system built with **Next.js*
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/your-username/my-authauth.git
+git clone https://github.com/karlnorman/secbestprac.git
 cd my-authauth
 ```
 
