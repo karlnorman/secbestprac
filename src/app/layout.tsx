@@ -1,16 +1,17 @@
-// src/app/layout.tsx
+// app/layout.tsx
+import "./globals.css";
+import { ReactNode } from "react";
+import Navbar from "@/components/Navbar";
+import SessionProviderWrapper from "@/components/SessionProviderWrapper";
 
-'use client';
-
-import './globals.css';
-import { SessionProvider } from 'next-auth/react';
-import type { ReactNode } from 'react';
-
-export default function RootLayout({ children }) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <SessionProvider>{children}</SessionProvider>
+        <SessionProviderWrapper>
+          <Navbar />
+          <main>{children}</main>
+        </SessionProviderWrapper>
       </body>
     </html>
   );

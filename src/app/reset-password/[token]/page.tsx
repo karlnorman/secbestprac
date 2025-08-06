@@ -1,38 +1,38 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { useParams } from 'next/navigation';
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 
 export default function ResetTokenPage() {
   const router = useRouter();
   const params = useParams();
-  const token = Array.isArray(params.token) ? params.token[0] : params.token;
+  const token = params.token as string; // 👈 safely cast to string
 
-  const [password, setPassword] = useState('');
-  const [message, setMessage] = useState('');
+  const [password, setPassword] = useState("");
+  const [message, setMessage] = useState("");
 
   const handleReset = async (e: React.FormEvent) => {
     e.preventDefault();
-    setMessage('');
+    setMessage("");
 
     try {
-      const res = await fetch('/api/reset-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const res = await fetch("/api/reset-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token, password }),
       });
 
       const data = await res.json();
 
       if (!res.ok) {
-        setMessage(data.message || 'Reset failed');
+        setMessage(data.message || "Reset failed");
       } else {
-        setMessage('Password reset successful. Redirecting to login...');
-        setTimeout(() => router.push('/login'), 3000);
+        setMessage("Password reset successful. Redirecting to login...");
+        setTimeout(() => router.push("/login"), 3000);
       }
     } catch (err) {
-      setMessage('Something went wrong. Please try again.');
+      setMessage("Something went wrong. Please try again.");
     }
   };
 
@@ -57,7 +57,9 @@ export default function ResetTokenPage() {
           Reset Password
         </button>
 
-        {message && <p className="text-sm text-center text-gray-600">{message}</p>}
+        {message && (
+          <p className="text-sm text-center text-gray-600">{message}</p>
+        )}
       </form>
     </div>
   );

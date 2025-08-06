@@ -1,13 +1,19 @@
-// src/models/User.ts
+import mongoose, { Schema, model, models } from "mongoose";
 
-import mongoose from 'mongoose';
+const UserSchema = new Schema(
+  {
+    email: { type: String, required: true, unique: true },
+    password: { type: String },
+    name: { type: String },
+    role: { type: String, default: "user" },
+    resetToken: { type: String },
+    resetTokenExpiry: { type: Number },
+    bio: { type: String },
+  },
+  { timestamps: true }
+);
 
-const UserSchema = new mongoose.Schema({
-  email: { type: String, required: true, unique: true },
-  password: String,
-  role: { type: String, enum: ['user', 'admin'], default: 'user' },
-  rresetToken: String,
-  resetTokenExpiry: Number,
- });
+// ✅ Prevent model overwrite in dev
+const User = models.User || model("User", UserSchema);
 
-export default mongoose.models.User || mongoose.model('User', UserSchema);
+export default User;

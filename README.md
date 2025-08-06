@@ -1,91 +1,150 @@
-Implementing Authentication and Authorization Mechanisms
+# 🔐 My-AuthAuth
 
+A secure authentication and user profile management system built with **Next.js**, **MongoDB**, **Express**, and **TypeScript**, featuring local login, Google OAuth, encrypted user data, and strict validation rules.
 
-1. Setting Up the Repository -
+---
 
-Prerequisites:
-    Node.js
-    Atlas MongoDB
-    .env.local with environment variables
+## 🚀 Getting Started
 
-Installation:
-    Use terminal >
-        git clone https://github.com/your-username/your-repo-name.git
-        cd your-repo-name
-        npm install
+### 1. Clone the repository
 
-Environment Variables:
-    MONGODB_URI=your_mongodb_connection_uri
-    NEXTAUTH_SECRET=your_256bit_base64_secret
-    GOOGLE_CLIENT_ID=your_google_client_id
-    GOOGLE_CLIENT_SECRET=your_google_client_secret
-    EMAIL_USER=your_email@example.com
-    EMAIL_PASS=your_email_app_password
-    NEXTAUTH_URL=http://localhost:3000
+```bash
+git clone https://github.com/your-username/my-authauth.git
+cd my-authauth
+```
 
-Generate a 256-bit secret (base64 format) by using:
-    terminal >
-    openssl rand -base64 32
+### 2. Install dependencies
 
-Run the App
-    terminal > 
-    npm run dev
+```bash
+npm install
+```
 
+### 3. Create `.env.local`
 
-2. Authentication Mechanisms
+```bash
+cp .env.example .env.local
+```
 
-    Local Authentication
-        - Users can register using their email and password.
-        - Passwords are hashed via bcryptjs before storage.
-        - JWT-based session management using NextAuth.js.
-    Google Single Sign-On (SSO)
-        - Configured using next-auth with GoogleProvider.
-        - First-time SSO users are auto-registered in the DB.
-    🔁 Session Strategy
-        - Uses JWT strategy with next-auth.
-        - JWT contains custom claims: id, email, and role.
-    Password Reset
-        - Secure token-based reset link via email.
-        - Reset tokens are hashed and stored in MongoDB with 1-hour expiry.
-        - Uses crypto, nodemailer, and a /reset-password/[token] route.
+Fill in the required environment variables:
 
-3. Role-Based Access Control (RBAC)
+- `MONGODB_URI`
+- `NEXTAUTH_SECRET`
+- `GOOGLE_CLIENT_ID`
+- `GOOGLE_CLIENT_SECRET`
 
-        Roles:  
-        - admin: Can access /admin dashboard and manage users/events.
-        - user: Can view protected user pages like /profile.
-        - unauthenticated: Can access public pages only.
-        Protected Routes
-            Access is validated in:
-                Frontend: useSession, useEffect, and client-side redirect logic.
-                Backend: Middleware and token inspection in NextAuth callbacks.
+### 4. Run the development server
 
-4. Lessons Learned
+```bash
+npm run dev
+```
 
-        Challenges                                  Solutions Implemented
-        Reset tokens were not validating            Fixed schema field mismatches (userId, expiresAt)
-        Email autofill persisted                    Explicitly set autoComplete="off" on input fields
-        Route /reset-password/[token] showed 404    Ensured folder and file were named properly and App Router handled dynamic segments
-        JWT encryption made tokens unreadable       Temporarily disabled jwt.encryption in NextAuth.js config during debugging
+---
 
-In Summary, this project demonstrates how to implement a secure and flexible authentication system using modern tools with a focus on
-clean role separation, security best practices, and developer experience and maintainability.
+## 🧪 Input Validation Techniques
 
+- Uses `express-validator` to validate user input:
+  - Emails: `.isEmail()`
+  - Passwords: `.isLength({ min: 8 })`
+  - Strings: `.trim().escape()` or sanitized via `sanitize-html`
+- Custom sanitizers used for tags and file input checks
 
-Reflection Checkpoints:
+### Example:
 
-Part A. Design a Secure Authentication System
-    I chose to implement both local authentication (email and password) and Google Single Sign-On (SSO) using NextAuth.js. I thought this approach balances security and usability—users have the flexibility to choose their preferred login method. I used bcryptjs to securely hash passwords and implemented a token-based password reset system for account recovery. Drawing from previous projects where SSO reduced friction for users and password management introduced complexity, I wanted to ensure that security mechanisms like hashing, token expiry, and secure session storage were in place without compromising user experience.
+```ts
+body("email").isEmail();
+body("password").isLength({ min: 8 });
+```
 
-Part B: Control Access with Role-Based Permissions
-    I structured my access control system with two primary roles: "User" and "Admin". Roles are stored in both the database and JWT payload for efficient validation. Middleware is used to restrict access to protected routes like /admin and /profile, ensuring only authorized users can view or interact with specific pages. A key challenge was balancing security with usability—too much restriction made the app feel rigid, while too little risked exposure. I chose a simple role system to reduce complexity and ensure a smoother user experience while maintaining clear boundaries between general and administrative privileges.
+---
 
-Part C: Implement JSON Web Tokens (JWT) 
-    I chose to store JWTs in HttpOnly cookies to reduce the risk of XSS attacks and prevent client-side script access. This approach prioritized security over convenience, as it limited token exposure in the browser. I set a 1-hour token expiry and avoided implementing token refresh logic for simplicity during this phase, relying instead on short sessions and re-authentication. A major challenge was debugging encrypted tokens during development—eventually resolved by temporarily disabling encryption to inspect payloads. The trade-off between secure storage and developer convenience required careful handling to ensure both safety and usability.
+## 🛡 Output Encoding Methods
 
-Part D: Mitigate Security Risks
-    I identified key session-related risks such as CSRF, session fixation, and brute force attacks. To address them, I secured session cookies using the Secure, HttpOnly, and SameSite attributes, and enforced a 1-hour session timeout. I implemented CSRF protection through middleware and added basic rate limiting to deter login abuse. A major challenge was handling session regeneration after login to prevent fixation while maintaining a seamless user experience. Balancing strong session security with usability required careful configuration, especially during local development where secure cookies can behave differently.
+- All user inputs displayed on the frontend are encoded using `validator.escape()` or React’s default JSX escaping to prevent XSS.
+- Optional server-side sanitization with `sanitize-html` before storage.
 
-Part E: Test and Debug Security
-    To test the strength of my authentication system, I conducted both manual and autemated tests for local and SSO logins, logout flows, and password reset. I verified password hashing, enforced access control by role, and ensured token integrity. I simulated common attacks like token tampering, session hijacking, and unauthorized access to admin routes. One challenge I encountered was token expiration handling, which I resolved by improving error feedback and redirect logic. I prioritized errors based on potential security impact and user friction, focusing first on blocking unauthorized access before refining the user experience.
-    
+---
+
+## 🔐 Encryption Techniques
+
+- Passwords are hashed using `bcryptjs` with a salt factor of 12:
+
+```ts
+const hashed = await bcrypt.hash(password, 12);
+```
+
+- Sessions and JWTs are secured with:
+  - `NEXTAUTH_SECRET`
+  - Secure cookies (`HttpOnly`, `SameSite=Strict`)
+  - OAuth tokens are encrypted and stored in MongoDB
+
+---
+
+## 📦 Dependency Management
+
+- Dependencies declared in `package.json`
+- Weekly GitHub Actions audit via `.github/workflows/dependency-audit.yml`
+- Auto-dependency updates via `dependabot.yml`
+- `npm audit` run weekly to detect vulnerable packages
+
+---
+
+## 📘 Lessons Learned
+
+### Challenges Faced:
+
+- Handling XSS without stripping all formatting
+- Avoiding breaking updates during dependency upgrades
+- Merging secure HTTPS setup with existing authentication routes
+
+### How They Were Solved:
+
+- Used `sanitize-html` with strict config to balance security and usability
+- Introduced GitHub Actions and Dependabot for safe updates
+- Merged security headers (`helmet`) with custom HTTPS server
+
+---
+
+## 📹 Demo Video Guide (To Record)
+
+/public/phase3.mp4
+
+## Reflection Checkpoints
+
+Part B: Design a Secure User Profile Update Form
+
+- Improper input validation can lead to serious vulnerabilities such as:
+  Cross-Site Scripting (XSS): when malicious scripts are saved and executed on the frontend.
+- Injection attacks (e.g., NoSQL/SQL injection): when untrusted input is used in database queries.
+- Broken data integrity: allowing users to input malformed or dangerous values (e.g., HTML, JavaScript, binary content) that can crash or corrupt the application.
+- Output encoding converts characters like <, >, ", and ' into their safe HTML equivalents (&lt;, &gt;, etc.), which prevents browsers from interpreting them as executable code. This ensures that even if a user enters <script>alert('XSS')</script>, it will display as plain text, not run as a script.
+- One challenge was encrypting and decrypting sensitive fields like emails and bios without breaking functionality like user login or display.
+  To resolve this:
+  - I used Node's crypto module for AES encryption.
+  - I stored encrypted values in the database and decrypted them only when necessary (e.g., displaying the profile).
+  - I securely managed the encryption key using environment variables, and ensured HTTPS was enabled to protect data in transit.
+
+Part C: Update Third-Party Software and Libraries
+
+- it is risky to use outdated third-party libraries as the may contain:
+  _ Unpatched vulnerabilities (e.g., XSS, SQLi, SSRF)
+  _ Deprecated methods that can break with newer Node.js versions \* No support for security fixes
+- automation help with dependency management by:
+  _ Reducesing manual oversight
+  _ Ensuring critical patches are applied ASAP \* Preventing drift between development and production environments
+- we can mitigate automation risks by pinning versions, testing updates in a staging branch, and using npm audit fix --force only when safe.
+
+Part D: Test and Debug
+
+- Which vulnerabilities were most challenging to address?
+
+  - NoSQL injection is trickier than SQL because it’s more subtle and less known. Without type enforcement, objects can sneak into queries.
+  - XSS is manageable in React (because of JSX auto-escaping), but risks increase when dealing with dangerouslySetInnerHTML, custom components, or third-party UI libraries.
+
+  * Recommended Tools:
+    - OWASP ZAP – automated web vulnerability scanner.
+    - npm packages like xss, validator, sanitize-html – for cleaning inputs.
+    - Helmet.js – already in use in your server.ts for setting secure headers (CSP, X-Frame-Options, etc.).
+
+## 👨‍💻 Author
+
+Karl Norman Alonzo
